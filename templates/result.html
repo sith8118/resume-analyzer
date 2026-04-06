@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Resume Analysis Result</h1>
+
+    <!-- SCORE CARD -->
+    <div class="card">
+        <h2>Score: {{ score }}/100</h2>
+        <p><b>Feedback:</b> {{ feedback }}</p>
+    </div>
+
+    <!-- STRENGTHS -->
+    <div class="card">
+        <h3>💪 Strengths</h3>
+
+        {% if strengths %}
+        <ul>
+            {% for s in strengths %}
+                <li>{{ s }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>No strengths detected</p>
+        {% endif %}
+    </div>
+
+    <!-- MISSING SKILLS -->
+    <div class="card">
+        <h3>📌 Missing Skills</h3>
+
+        {% if missing_skills %}
+        <ul>
+            {% for m in missing_skills %}
+                <li>{{ m }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>No missing skills 🎉</p>
+        {% endif %}
+    </div>
+
+    <!-- RECOMMENDED ACTIONS -->
+    <div class="card">
+        <h3>🚀 Recommended Actions</h3>
+
+        {% if recommended_actions %}
+        <ul>
+            {% for a in recommended_actions %}
+                <li>{{ a }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>No improvements needed 🎉</p>
+        {% endif %}
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="card">
+        <a href="/download/{{ score }}/{{ feedback }}">📄 Download PDF</a>
+        <br><br>
+        <a href="/dashboard">⬅ Back to Dashboard</a>
+    </div>
+
+</div>
+</body>
+</html>

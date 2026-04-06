@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Upload Your CV</h1>
+
+    <form action="/analyze" method="POST" enctype="multipart/form-data">
+
+        <input type="file" name="file" required>
+
+        <br><br>
+
+        <select name="sector" required>
+            <option value="it">IT</option>
+            <option value="marketing">Marketing</option>
+            <option value="hr">HR</option>
+            <option value="accounting">Accounting</option>
+            <option value="engineering">Engineering</option>
+            <option value="biology">Biology</option>
+        </select>
+
+        <br><br>
+
+        <button type="submit">Analyze CV</button>
+
+    </form>
+
+</div>
+</body>
+</html>

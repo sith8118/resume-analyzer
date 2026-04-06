@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+<h1>History</h1>
+
+{% for row in data %}
+<div class="card">
+    <p><b>Score:</b> {{row[1]}}</p>
+    <p><b>Strengths:</b> {{row[2]}}</p>
+    <p><b>Improvements:</b> {{row[3]}}</p>
+    <p><b>Feedback:</b> {{row[4]}}</p>
+</div>
+{% endfor %}
+
+<a href="/dashboard">Back</a>
+</div>
+</body>
+</html>

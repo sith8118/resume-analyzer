@@ -1,0 +1,32 @@
+body {
+    margin:0;
+    font-family: Arial;
+    background: url("/static/bg.jpg") no-repeat center center fixed;
+    background-size: cover;
+    color: white;
+}
+
+.container {
+    width:70%;
+    margin:auto;
+    margin-top:40px;
+    background: rgba(0,0,0,0.75);
+    padding:20px;
+    border-radius:15px;
+}
+
+.card {
+    background: rgba(255,255,255,0.1);
+    padding:15px;
+    margin:15px 0;
+    border-radius:10px;
+}
+a {
+    display: inline-block;
+    padding: 10px 15px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: white;
+    background: linear-gradient(135deg,#38bdf8,#6366f1);
+    margin: 5px;
+}
