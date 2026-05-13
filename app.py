@@ -3,6 +3,7 @@ import PyPDF2
 import sqlite3
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
+import io
 
 app = Flask(__name__)
 
@@ -25,33 +26,38 @@ def init_db():
 
 init_db()
 
-# ---------------- HOME ----------------
+# ---------------- ROUTES ----------------
 @app.route('/')
 def home():
     return render_template("home.html")
 
-# ---------------- DASHBOARD ----------------
 @app.route('/dashboard')
 def dashboard():
     return render_template("dashboard.html")
 
-# ---------------- UPLOAD ----------------
 @app.route('/upload')
 def upload():
     return render_template("upload.html")
 
-# ---------------- TEXT EXTRACTION ----------------
+
+# ---------------- PDF TEXT EXTRACTION ----------------
 def extract_text(file):
     text = ""
     try:
-        pdf = PyPDF2.PdfReader(file)
+        file.stream.seek(0)
+        pdf = PyPDF2.PdfReader(file.stream)
+
         for page in pdf.pages:
             content = page.extract_text()
             if content:
-                text += content.lower()
-    except:
+                text += content.lower().replace("\n", " ")
+
+    except Exception as e:
+        print("PDF ERROR:", e)
         return ""
-    return text
+
+    return text.strip()
+
 
 # ---------------- ANALYZE ----------------
 @app.route('/analyze', methods=['POST'])
@@ -62,135 +68,104 @@ def analyze():
 
     text = extract_text(file)
 
-    if not text:
+    if len(text) < 20:
         return render_template(
             "result.html",
             score=0,
-            feedback="❌ Invalid PDF File",
+            feedback="❌ Cannot read PDF properly (use text-based PDF)",
             strengths=[],
             missing_skills=[],
-            recommended_actions=["Upload a valid PDF"]
+            recommended_actions=["Upload a proper PDF (not scanned image PDF)"]
         )
 
-    # ---------------- VALID SECTORS ----------------
     VALID_SECTORS = ["it", "marketing", "hr", "accounting", "engineering", "biology"]
     if sector not in VALID_SECTORS:
         sector = "it"
 
-    # ---------------- IMPROVEMENT MAP ----------------
-    improvement_tips = {
-        "it": {
-            "python": "Build Flask/Django projects and upload to GitHub.",
-            "java": "Practice OOP and build Java applications.",
-            "sql": "Learn SQL joins and database projects."
-        },
-        "marketing": {
-            "seo": "Learn SEO tools like Google Analytics.",
-            "social media": "Run Instagram/Facebook campaigns.",
-            "branding": "Study brand strategy and case studies."
-        },
-        "hr": {
-            "recruitment": "Practice interview and hiring process.",
-            "training": "Develop employee training programs.",
-            "employee": "Improve HR communication skills."
-        },
-        "accounting": {
-            "excel": "Master Excel formulas and dashboards.",
-            "finance": "Learn financial reporting.",
-            "audit": "Study auditing standards."
-        },
-        "engineering": {
-            "autocad": "Practice CAD drawings.",
-            "design": "Work on engineering design tools.",
-            "project": "Build engineering projects."
-        },
-        "biology": {
-            "lab": "Gain lab practical experience.",
-            "research": "Write research reports.",
-            "analysis": "Learn biological data analysis."
-        }
-    }
-
     # ---------------- KEYWORDS ----------------
     keywords_map = {
         "it": [
-            ("python", 20, "Python skill found"),
-            ("java", 15, "Java skill found"),
-            ("sql", 10, "SQL skill found"),
-        ],
-        "marketing": [
-            ("seo", 20, "SEO skill found"),
-            ("social media", 15, "Social media skill found"),
-            ("branding", 10, "Branding skill found"),
-        ],
-        "hr": [
-            ("recruitment", 20, "Recruitment skill found"),
-            ("training", 15, "Training skill found"),
-            ("employee", 10, "HR skill found"),
-        ],
-        "accounting": [
-            ("excel", 20, "Excel skill found"),
-            ("finance", 15, "Finance skill found"),
-            ("audit", 10, "Audit skill found"),
-        ],
-        "engineering": [
-            ("autocad", 20, "AutoCAD skill found"),
-            ("design", 15, "Design skill found"),
-            ("project", 10, "Project skill found"),
-        ],
-        "biology": [
-            ("lab", 20, "Lab skill found"),
-            ("research", 15, "Research skill found"),
-            ("analysis", 10, "Analysis skill found"),
+            ("python", 15),
+            ("java", 10),
+            ("sql", 10),
+            ("html", 5),
+            ("css", 5),
+            ("javascript", 10),
+            ("c#", 10),
         ]
     }
 
-    keywords = keywords_map[sector]
-
-    # ---------------- SCORING FIX ----------------
-    total_points = sum([p for _, p, _ in keywords])
-    earned_points = 0
+    keywords = keywords_map.get(sector, keywords_map["it"])
 
     strengths = []
     missing_skills = []
     recommended_actions = []
 
-    for k, points, label in keywords:
+    earned_points = 0
+    total_points = sum([p for _, p in keywords])
+
+    # ---------------- SKILL SCORING ----------------
+    for k, points in keywords:
         if k in text:
             earned_points += points
-            strengths.append(label)
+            strengths.append(f"{k.upper()} skill detected")
         else:
             missing_skills.append(k)
-            recommended_actions.append(
-                improvement_tips[sector].get(k, f"Improve {k}")
-            )
+            recommended_actions.append(f"Improve {k} by building projects")
 
-    score = int((earned_points / total_points) * 100)
+    # ---------------- PROJECT RULE (NEW 🔥) ----------------
+    project_count = text.count("project")
+
+    if project_count >= 3:
+        earned_points += 25
+        strengths.append("Good number of projects (3+)")
+    else:
+        missing_skills.append("projects")
+        recommended_actions.append("Add at least 3 projects (VERY IMPORTANT for IT)")
+    
+    # ---------------- EXPERIENCE ----------------
+    if "experience" in text or "internship" in text:
+        earned_points += 15
+        strengths.append("Experience section found")
+    else:
+        recommended_actions.append("Add internship or work experience")
+
+    # ---------------- EDUCATION ----------------
+    if "education" in text or "degree" in text:
+        earned_points += 10
+        strengths.append("Education section found")
+    else:
+        recommended_actions.append("Add education details")
+
+    # ---------------- CONTACT ----------------
+    if "@" in text:
+        earned_points += 5
+        strengths.append("Email found")
+    else:
+        recommended_actions.append("Add email contact")
+
+    # ---------------- FINAL SCORE ----------------
+    max_score = total_points + 25 + 15 + 10 + 5
+
+    score = int((earned_points / max_score) * 100)
 
     # ---------------- FEEDBACK ----------------
     if score < 50:
-        feedback = f"Weak {sector.upper()} Resume ❌ - Needs Major Improvements"
-
+        feedback = "❌ Weak IT Resume - Improve skills & projects"
     elif score < 80:
-        feedback = f"{sector.upper()} Resume Needs Improvement ⚠️"
-
+        feedback = "⚠️ Average Resume - Needs improvement"
     else:
-        feedback = f"Excellent {sector.upper()} Resume 🔥"
+        feedback = "🔥 Strong IT Resume"
 
-    # ---------------- FINAL OUTPUT FIX (IMPORTANT) ----------------
-    if score < 50:
-        # FULL IMPROVEMENTS SHOW
-        pass
-
-    elif score < 80:
+    # Clean output
+    if score >= 80:
+        missing_skills = []
+        recommended_actions = ["🎉 Excellent resume! Keep going!"]
+    elif score >= 50:
         missing_skills = missing_skills[:3]
         recommended_actions = recommended_actions[:3]
 
-    else:
-        missing_skills = []
-        recommended_actions = ["🎉 Great job! No major improvements needed."]
-
-    # ---------------- SAVE TO DB ----------------
+    # ---------------- SAVE ----------------
     conn = sqlite3.connect('resume.db')
     c = conn.cursor()
     c.execute("""
@@ -209,12 +184,13 @@ def analyze():
         recommended_actions=recommended_actions
     )
 
-# ---------------- DOWNLOAD ----------------
+
+# ---------------- DOWNLOAD PDF ----------------
 @app.route('/download/<int:score>/<feedback>')
 def download(score, feedback):
 
-    filename = "report.pdf"
-    c = canvas.Canvas(filename, pagesize=letter)
+    buffer = io.BytesIO()
+    c = canvas.Canvas(buffer, pagesize=letter)
 
     c.setFont("Helvetica-Bold", 16)
     c.drawString(100, 750, "Resume Analysis Report")
@@ -224,8 +200,10 @@ def download(score, feedback):
     c.drawString(100, 680, f"Feedback: {feedback}")
 
     c.save()
+    buffer.seek(0)
 
-    return send_file(filename, as_attachment=True)
+    return send_file(buffer, as_attachment=True, download_name="report.pdf")
+
 
 # ---------------- HISTORY ----------------
 @app.route('/history')
@@ -237,6 +215,7 @@ def history():
     conn.close()
 
     return render_template("history.html", data=data)
+
 
 # ---------------- RUN ----------------
 if __name__ == "__main__":

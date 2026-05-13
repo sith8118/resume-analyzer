@@ -1,72 +1,213 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <title>Resume AI Result</title>
+
     <link rel="stylesheet" href="/static/style.css">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f3f2ef;
+        }
+
+        /* HEADER */
+        .topbar {
+            background: #0a66c2;
+            color: white;
+            padding: 15px 25px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        /* MAIN LAYOUT */
+        .container {
+            width: 85%;
+            margin: auto;
+            padding: 25px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        /* CARD STYLE */
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        /* SCORE BOX */
+        .score-box {
+            text-align: center;
+        }
+
+        .score {
+            font-size: 60px;
+            font-weight: bold;
+        }
+
+        .red { color: #e74c3c; }
+        .orange { color: #f39c12; }
+        .green { color: #2ecc71; }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .badge.red { background: #e74c3c; }
+        .badge.orange { background: #f39c12; }
+        .badge.green { background: #2ecc71; }
+
+        /* PROGRESS BAR */
+        .progress-bar {
+            background: #ddd;
+            border-radius: 20px;
+            height: 12px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .progress {
+            height: 12px;
+            background: #0a66c2;
+        }
+
+        /* BUTTONS */
+        .btn {
+            display: block;
+            padding: 10px;
+            text-align: center;
+            background: #0a66c2;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            background: #004182;
+        }
+
+        ul {
+            padding-left: 18px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: sticky;
+            top: 20px;
+        }
+
+    </style>
 </head>
 
 <body>
+
+<div class="topbar">
+    💼 Resume AI Analyzer Dashboard
+</div>
+
 <div class="container">
 
-    <h1>Resume Analysis Result</h1>
+    <!-- LEFT SIDE -->
+    <div>
 
-    <!-- SCORE CARD -->
-    <div class="card">
-        <h2>Score: {{ score }}/100</h2>
-        <p><b>Feedback:</b> {{ feedback }}</p>
+        <!-- SCORE CARD -->
+        <div class="card score-box">
+
+            <h3>Your ATS Score</h3>
+
+            {% if score < 50 %}
+                <div class="score red">{{ score }}</div>
+                <span class="badge red">Weak Resume</span>
+            {% elif score < 80 %}
+                <div class="score orange">{{ score }}</div>
+                <span class="badge orange">Medium Resume</span>
+            {% else %}
+                <div class="score green">{{ score }}</div>
+                <span class="badge green">Strong Resume</span>
+            {% endif %}
+
+            <div class="progress-bar">
+                <div class="progress" style="width: {{ score }}%;"></div>
+            </div>
+
+            <p><b>Feedback:</b> {{ feedback }}</p>
+
+        </div>
+
+        <!-- STRENGTHS -->
+        <div class="card">
+            <h3>💪 Strengths</h3>
+
+            {% if strengths %}
+            <ul>
+                {% for s in strengths %}
+                    <li>{{ s }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>No strengths detected</p>
+            {% endif %}
+        </div>
+
     </div>
 
-    <!-- STRENGTHS -->
-    <div class="card">
-        <h3>💪 Strengths</h3>
+    <!-- RIGHT SIDE -->
+    <div class="sidebar">
 
-        {% if strengths %}
-        <ul>
-            {% for s in strengths %}
-                <li>{{ s }}</li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <p>No strengths detected</p>
-        {% endif %}
-    </div>
+        <!-- MISSING SKILLS -->
+        <div class="card">
+            <h3>📌 Missing Skills</h3>
 
-    <!-- MISSING SKILLS -->
-    <div class="card">
-        <h3>📌 Missing Skills</h3>
+            {% if missing_skills %}
+            <ul>
+                {% for m in missing_skills %}
+                    <li>{{ m }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>No missing skills 🎉</p>
+            {% endif %}
+        </div>
 
-        {% if missing_skills %}
-        <ul>
-            {% for m in missing_skills %}
-                <li>{{ m }}</li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <p>No missing skills 🎉</p>
-        {% endif %}
-    </div>
+        <!-- RECOMMENDED ACTIONS -->
+        <div class="card">
+            <h3>🚀 AI Improvements</h3>
 
-    <!-- RECOMMENDED ACTIONS -->
-    <div class="card">
-        <h3>🚀 Recommended Actions</h3>
+            {% if recommended_actions %}
+            <ul>
+                {% for a in recommended_actions %}
+                    <li>{{ a }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>No improvements needed 🎉</p>
+            {% endif %}
+        </div>
 
-        {% if recommended_actions %}
-        <ul>
-            {% for a in recommended_actions %}
-                <li>{{ a }}</li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <p>No improvements needed 🎉</p>
-        {% endif %}
-    </div>
+        <!-- ACTION BUTTONS -->
+        <div class="card">
+            <a class="btn" href="/download/{{ score }}/{{ feedback }}">📄 Download PDF</a>
+            <a class="btn" href="/dashboard">⬅ Back to Dashboard</a>
+        </div>
 
-    <!-- ACTIONS -->
-    <div class="card">
-        <a href="/download/{{ score }}/{{ feedback }}">📄 Download PDF</a>
-        <br><br>
-        <a href="/dashboard">⬅ Back to Dashboard</a>
     </div>
 
 </div>
+
 </body>
 </html>
